@@ -11,14 +11,12 @@ import {
 
 import type { AnalyzeResponse } from "@/lib/api";
 
-// Information entered by the user
 export interface AnalysisInput {
   jobTitle: string;
   description?: string;
   skills?: string[];
 }
 
-// Information shared across the application
 type AnalysisContextValue = {
   analysisInput: AnalysisInput | null;
   setAnalysisInput: (input: AnalysisInput | null) => void;
@@ -35,24 +33,27 @@ const AnalysisContext = createContext<AnalysisContextValue | undefined>(
 const INPUT_STORAGE_KEY = "job-evolution-analysis-input";
 const RESULT_STORAGE_KEY = "job-evolution-analysis-result";
 
-export function AnalysisProvider({ children }: { children: ReactNode }) {
-  const [analysisInput, setAnalysisInput] = useState<AnalysisInput | null>(
-    null
-  );
+export function AnalysisProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [analysisInput, setAnalysisInput] =
+    useState<AnalysisInput | null>(null);
 
   const [analysisResult, setAnalysisResult] =
     useState<AnalyzeResponse | null>(null);
 
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Restore saved input and result
+  // Restore saved analysis when the provider loads.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
       const savedInput = sessionStorage.getItem(INPUT_STORAGE_KEY);
       const savedResult = sessionStorage.getItem(RESULT_STORAGE_KEY);
 
       if (savedInput) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setAnalysisInput(JSON.parse(savedInput) as AnalysisInput);
       }
 
@@ -66,8 +67,9 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       setIsHydrated(true);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
-  // Save input and result whenever they change
+  // Persist analysis whenever the input or result changes.
   useEffect(() => {
     if (!isHydrated) return;
 
@@ -90,7 +92,6 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     }
   }, [analysisInput, analysisResult, isHydrated]);
 
-  // Clear saved input and result
   const clearAnalysisInput = () => {
     setAnalysisInput(null);
     setAnalysisResult(null);
@@ -116,7 +117,9 @@ export function useAnalysis() {
   const context = useContext(AnalysisContext);
 
   if (!context) {
-    throw new Error("useAnalysis must be used inside AnalysisProvider");
+    throw new Error(
+      "useAnalysis must be used within an AnalysisProvider"
+    );
   }
 
   return context;
